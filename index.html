@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AIMFLASH-INTI — Server Chat</title>
+  <link rel="icon" type="image/jpeg" href="https://i.ibb.co.com/ksGGHNZQ/1798209655387.jpg" />
+  <style>
+    :root {
+      --bg-app: #09090b;
+      --bg-panel: #110c0e;
+      --bg-panel-2: #181013;
+      --bg-hover: #221418;
+      --bg-chat: #0b0809;
+      --bg-msg-in: #1b1316;
+      --bg-msg-out: #4a0e19;
+      --border: #2e181d;
+      --border-strong: #6e1423;
+      --crimson: #e11d48;
+      --crimson-dark: #9f1239;
+      --text: #f4f4f5;
+      --text-muted: #a1a1aa;
+      --online: #22c55e;
+      --offline: #71717a;
+      --warn-bg: #2b0f14;
+      --warn-border: #b91c1c;
+    }
+
+    body[data-theme="emerald"] {
+      --bg-panel: #0a120f; --bg-panel-2: #0f1a15; --bg-hover: #14261e; --bg-chat: #070d0a;
+      --bg-msg-in: #122019; --bg-msg-out: #064e3b; --border: #1d352a; --border-strong: #059669;
+      --crimson: #10b981; --crimson-dark: #047857;
+    }
+    body[data-theme="blue"] {
+      --bg-panel: #0a0f18; --bg-panel-2: #0f172a; --bg-hover: #162238; --bg-chat: #070b12;
+      --bg-msg-in: #131c2e; --bg-msg-out: #1e3a8a; --border: #1e293b; --border-strong: #2563eb;
+      --crimson: #3b82f6; --crimson-dark: #1d4ed8;
+    }
+    body[data-theme="purple"] {
+      --bg-panel: #110b17; --bg-panel-2: #181022; --bg-hover: #231632; --bg-chat: #0c0811;
+      --bg-msg-in: #1d1429; --bg-msg-out: #581c87; --border: #311d47; --border-strong: #9333ea;
+      --crimson: #a855f7; --crimson-dark: #7e22ce;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%; width: 100%; background: var(--bg-app); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    button, input, textarea, select { font-family: inherit; color: inherit; }
+
+    #loginScreen {
+      position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
+      padding: 16px; background: radial-gradient(circle at top, var(--bg-msg-out) 0%, #09090b 65%);
+      overflow-y: auto;
+    }
+
+    .login-card {
+      width: 100%; max-width: 400px; background: var(--bg-panel); border: 1px solid var(--border-strong);
+      border-radius: 12px; padding: 22px 18px; box-shadow: 0 20px 50px rgba(0,0,0,0.75);
+    }
+
+    .login-brand { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 16px; }
+    .logo-img {
+      width: 66px; height: 66px; border-radius: 50%; object-fit: cover;
+      border: 2px solid var(--crimson); background: #1a0b0e; margin-bottom: 8px;
+    }
+    .login-brand h1 { font-size: 20px; letter-spacing: 1px; font-weight: 800; color: #fff; }
+    .login-brand p { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+    .saved-accounts {
+      margin-bottom: 14px; padding: 10px; background: #0d090b; border: 1px solid var(--border);
+      border-radius: 8px; display: none;
+    }
+    .saved-accounts.show { display: block; }
+    .saved-title { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; }
+    .saved-item {
+      display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 6px;
+      background: #171013; border: 1px solid var(--border); margin-bottom: 6px;
+    }
+    .saved-item:last-child { margin-bottom: 0; }
+    .saved-avatar {
+      width: 32px; height: 32px; border-radius: 50%; background: var(--bg-msg-out);
+      border: 1px solid var(--border-strong); display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; overflow: hidden; flex-shrink: 0;
+    }
+    .saved-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .saved-name { flex: 1; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .form-group { margin-bottom: 13px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; color: #e4e4e7; margin-bottom: 5px; }
+    .text-input, textarea.text-input, select.text-input {
+      width: 100%; background: #0d090b; border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 12px; font-size: 13px; outline: none;
+    }
+    .text-input:focus { border-color: var(--crimson); }
+
+    .login-error {
+      display: none; background: #3b0f18; border: 1px solid #b91c1c; color: #fecdd3;
+      border-radius: 8px; padding: 8px 10px; font-size: 12px; margin-bottom: 12px;
+    }
+    .login-error.show { display: block; }
+
+    .avatar-upload-row {
+      display: flex; align-items: center; gap: 12px; background: #0d090b;
+      border: 1px solid var(--border); border-radius: 8px; padding: 9px;
+    }
+    .avatar-preview {
+      width: 48px; height: 48px; border-radius: 50%; background: var(--bg-msg-out);
+      border: 1px solid var(--border-strong); display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 17px; overflow: hidden; flex-shrink: 0;
+    }
+    .avatar-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .avatar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .btn {
+      border: none; border-radius: 8px; padding: 9px 14px; font-size: 13px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--crimson); color: #fff; width: 100%; padding: 11px; font-size: 14px; font-weight: 700; }
+    .btn-primary:hover { background: var(--crimson-dark); }
+    .btn-secondary { background: var(--bg-hover); color: #f4f4f5; border: 1px solid var(--border); }
+    .btn-danger { background: #3b0f18; color: #fecdd3; border: 1px solid #7f1d1d; }
+    .btn-admin { background: #451a03; color: #fde68a; border: 1px solid #d97706; }
+    .btn-sm { padding: 6px 9px; font-size: 11px; }
+
+    #app { display: none; height: 100dvh; width: 100%; background: var(--bg-app); }
+    #app.active { display: flex; }
+
+    .sidebar {
+      width: 345px; min-width: 300px; max-width: 390px; height: 100%;
+      background: var(--bg-panel); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .sidebar-header {
+      height: 60px; padding: 0 10px; background: var(--bg-panel-2);
+      border-bottom: 1px solid var(--border); display: flex; align-items: center;
+      justify-content: space-between; gap: 6px; flex-shrink: 0;
+    }
+    .brand-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand-row img {
+      width: 34px; height: 34px; border-radius: 50%; object-fit: cover;
+      border: 1.5px solid var(--crimson); flex-shrink: 0;
+    }
+    .brand-meta { min-width: 0; }
+    .brand-title { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 10px; color: var(--online); display: flex; align-items: center; gap: 4px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .dot.online { background: var(--online); }
+    .dot.offline { background: var(--offline); }
+
+    .me-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .me-avatar {
+      width: 30px; height: 30px; border-radius: 50%; background: var(--bg-msg-out);
+      border: 1px solid var(--border-strong); display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; overflow: hidden; flex-shrink: 0;
+    }
+    .me-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .dashboard-box { padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--bg-panel-2); flex-shrink: 0; }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+    .stat-card { background: #0d090b; border: 1px solid var(--border); border-radius: 8px; padding: 7px; text-align: center; }
+    .stat-val { font-size: 15px; font-weight: 800; }
+    .stat-val.online { color: var(--online); }
+    .stat-val.offline { color: var(--text-muted); }
+    .stat-val.total { color: var(--crimson); }
+    .stat-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; margin-top: 2px; }
+
+    .quick-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .quick-pills::-webkit-scrollbar { display: none; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px; background: var(--bg-hover);
+      border: 1px solid var(--border); border-radius: 999px; padding: 4px 9px 4px 4px;
+      font-size: 11px; white-space: nowrap; cursor: pointer; color: #e4e4e7;
+    }
+    .pill.active { background: var(--crimson-dark); border-color: var(--crimson); color: #fff; }
+    .pill img { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; }
+
+    .tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border); background: var(--bg-panel-2); flex-shrink: 0;
+    }
+    .tab-btn {
+      background: transparent; border: none; border-bottom: 2px solid transparent;
+      padding: 10px 4px; font-size: 11px; font-weight: 700; color: var(--text-muted); cursor: pointer;
+    }
+    .tab-btn.active { color: #fff; border-bottom-color: var(--crimson); }
+
+    .list-scroll { flex: 1; overflow-y: auto; }
+    .list-item {
+      display: flex; align-items: center; gap: 11px; padding: 11px 14px;
+      border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.12s ease;
+    }
+    .list-item:hover { background: var(--bg-hover); }
+    .list-item.active { background: var(--bg-msg-out); border-left: 3px solid var(--crimson); padding-left: 11px; }
+
+    .item-avatar {
+      position: relative; width: 42px; height: 42px; border-radius: 50%;
+      background: var(--bg-hover); border: 1.5px solid var(--border-strong);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 14px; flex-shrink: 0;
+    }
+    .item-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+    .status-badge {
+      position: absolute; right: 0; bottom: 0; width: 11px; height: 11px;
+      border-radius: 50%; border: 2px solid var(--bg-panel);
+    }
+    .status-badge.online { background: var(--online); }
+    .status-badge.offline { background: var(--offline); }
+
+    .item-body { flex: 1; min-width: 0; }
+    .item-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 2px; }
+    .item-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-sub { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pin-tag { font-size: 9px; background: var(--crimson-dark); color: #fff; padding: 2px 5px; border-radius: 4px; font-weight: 700; }
+    .status-text { font-size: 10px; font-weight: 700; }
+    .status-text.online { color: var(--online); }
+    .status-text.offline { color: var(--offline); }
+    .blocked-tag { font-size: 9px; background: #7f1d1d; color: #fecdd3; padding: 2px 5px; border-radius: 4px; font-weight: 700; }
+
+    .rules-box { padding: 14px; font-size: 13px; line-height: 1.6; color: #e4e4e7; white-space: pre-wrap; }
+    .rules-card { background: #0d090b; border: 1px solid var(--border-strong); border-radius: 10px; padding: 14px; }
+    .rules-card h3 { font-size: 14px; color: #fff; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+    .rules-note { font-size: 11px; color: var(--text-muted); margin-top: 10px; }
+
+    .chat-area { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; background: var(--bg-chat); }
+    .chat-header {
+      height: 60px; padding: 0 14px; background: var(--bg-panel-2);
+      border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+    }
+    .back-btn {
+      display: none; background: transparent; border: 1px solid var(--border);
+      color: #fff; width: 34px; height: 34px; border-radius: 8px; font-size: 18px; cursor: pointer; flex-shrink: 0;
+    }
+    .chat-header-logo {
+      width: 38px; height: 38px; border-radius: 50%; object-fit: cover;
+      border: 1.5px solid var(--crimson); flex-shrink: 0;
+    }
+    .chat-header-info { flex: 1; min-width: 0; }
+    .chat-header-title { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-header-desc { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .warning-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px; background: var(--warn-bg); border-bottom: 1px solid var(--warn-border);
+      font-size: 12px; color: #fecdd3; flex-shrink: 0;
+    }
+    .warning-banner.show { display: flex; }
+
+    .messages-wrap {
+      flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+      background-image: radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .empty-state { margin: auto; text-align: center; color: var(--text-muted); font-size: 13px; padding: 20px; }
+
+    .msg-row { display: flex; align-items: flex-end; gap: 8px; max-width: 84%; }
+    .msg-row.in { align-self: flex-start; }
+    .msg-row.out { align-self: flex-end; flex-direction: row-reverse; }
+    .msg-avatar {
+      width: 30px; height: 30px; border-radius: 50%; background: var(--bg-msg-out);
+      border: 1px solid var(--border-strong); display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; overflow: hidden; flex-shrink: 0;
+    }
+    .msg-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .msg-bubble {
+      background: var(--bg-msg-in); border: 1px solid var(--border);
+      border-radius: 12px; border-bottom-left-radius: 3px; padding: 8px 11px;
+      min-width: 110px; word-break: break-word;
+    }
+    .msg-row.out .msg-bubble {
+      background: var(--bg-msg-out); border-color: var(--border-strong);
+      border-bottom-left-radius: 12px; border-bottom-right-radius: 3px;
+    }
+    .msg-sender { font-size: 11px; font-weight: 700; color: var(--crimson); margin-bottom: 3px; }
+    .reply-quote {
+      background: rgba(0, 0, 0, 0.35); border-left: 3px solid var(--crimson);
+      border-radius: 4px; padding: 5px 8px; margin-bottom: 6px; font-size: 11px; color: #d4d4d8;
+    }
+    .reply-quote-name { font-weight: 700; color: var(--crimson); margin-bottom: 2px; }
+    .msg-text { font-size: 14px; line-height: 1.4; white-space: pre-wrap; margin-top: 4px; }
+    .msg-media { display: block; max-width: 240px; max-height: 260px; width: 100%; border-radius: 8px; object-fit: cover; cursor: pointer; background: #000; }
+    .msg-audio { width: 220px; max-width: 100%; height: 36px; margin-top: 2px; }
+
+    .view-once-btn {
+      display: inline-flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.35);
+      border: 1px dashed var(--crimson); border-radius: 8px; padding: 9px 12px;
+      color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; width: 100%;
+    }
+    .view-once-btn.opened { border-style: solid; border-color: #52525b; color: #a1a1aa; font-weight: 500; font-style: italic; cursor: default; }
+    .vo-circle {
+      width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--crimson);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: var(--crimson); flex-shrink: 0;
+    }
+    .view-once-btn.opened .vo-circle { border-color: #71717a; color: #71717a; }
+
+    .msg-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 5px; font-size: 10px; color: #a1a1aa; }
+    .msg-actions { display: inline-flex; gap: 6px; }
+    .msg-action-btn { background: transparent; border: none; color: #d4d4d8; font-size: 11px; cursor: pointer; }
+
+    .reply-preview, .media-draft {
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 14px; background: var(--bg-panel-2); border-top: 1px solid var(--border); font-size: 12px; flex-shrink: 0;
+    }
+    .reply-preview.show, .media-draft.show { display: flex; }
+    .reply-preview-body { border-left: 3px solid var(--crimson); padding-left: 8px; min-width: 0; flex: 1; }
+    .reply-preview-title { font-weight: 700; color: var(--crimson); font-size: 11px; }
+    .reply-preview-text { color: #e4e4e7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .media-draft-thumb { width: 46px; height: 46px; border-radius: 6px; object-fit: cover; background: #000; border: 1px solid var(--border); }
+    .media-draft-info { flex: 1; min-width: 0; font-size: 12px; }
+    .vo-toggle {
+      display: inline-flex; align-items: center; gap: 4px; background: var(--bg-hover);
+      border: 1px solid var(--border); color: #e4e4e7; border-radius: 999px;
+      padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .vo-toggle.active { background: var(--crimson); border-color: #fff; color: #fff; }
+
+    .composer {
+      padding: 10px; background: var(--bg-panel-2); border-top: 1px solid var(--border);
+      display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .composer input[type="text"] {
+      flex: 1; min-width: 0; background: #0b0809; border: 1px solid var(--border);
+      border-radius: 22px; padding: 10px 14px; font-size: 14px; outline: none;
+    }
+    .composer input[type="text"]:focus { border-color: var(--crimson); }
+    .icon-btn {
+      background: var(--bg-hover); color: #f4f4f5; border: 1px solid var(--border);
+      border-radius: 50%; width: 40px; height: 40px; font-size: 16px; cursor: pointer;
+      flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    }
+    .icon-btn.recording { background: var(--crimson); border-color: #fff; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+    .send-btn {
+      background: var(--crimson); color: #fff; border: none; border-radius: 50%;
+      width: 40px; height: 40px; font-size: 16px; font-weight: 700; cursor: pointer;
+      flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    }
+    .rec-bar {
+      display: none; flex: 1; align-items: center; justify-content: space-between;
+      background: #260d13; border: 1px solid var(--crimson); border-radius: 22px;
+      padding: 8px 14px; font-size: 13px; font-weight: 700; color: #fecdd3;
+    }
+    .rec-bar.show { display: flex; }
+
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 200; background: rgba(0, 0, 0, 0.9);
+      display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-overlay.show { display: flex; }
+
+    #mediaModal { flex-direction: column; }
+    #mediaModalTop {
+      position: absolute; top: 14px; left: 16px; right: 16px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    #mediaModalBody img, #mediaModalBody video { max-width: 95vw; max-height: 80vh; border-radius: 10px; }
+
+    .admin-card {
+      width: 100%; max-width: 600px; max-height: 90vh; background: var(--bg-panel);
+      border: 1px solid #d97706; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .admin-header {
+      padding: 14px 16px; background: #261404; border-bottom: 1px solid #d97706;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .admin-header h2 { font-size: 16px; font-weight: 800; color: #fde68a; }
+    .admin-body { padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+    .admin-section {
+      background: #0d090b; border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+    }
+    .admin-section h3 { font-size: 13px; font-weight: 800; color: #fde68a; margin-bottom: 10px; }
+    .admin-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .admin-list-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px; border-bottom: 1px solid var(--border); font-size: 12px;
+    }
+    .admin-list-item:last-child { border-bottom: none; }
+    .theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .theme-btn {
+      padding: 10px; border-radius: 8px; border: 2px solid var(--border);
+      background: #171013; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .theme-btn.active { border-color: #fde68a; }
+
+    @media (max-width: 768px) {
+      .sidebar { width: 100%; max-width: none; min-width: 0; position: fixed; inset: 0; z-index: 20; transition: transform 0.2s ease; }
+      .chat-area { width: 100%; position: fixed; inset: 0; z-index: 10; }
+      #app.mobile-chat .sidebar { transform: translateX(-100%); }
+      #app.mobile-chat .chat-area { z-index: 30; }
+      .back-btn { display: inline-flex; align-items: center; justify-content: center; }
+      .warning-banner { flex-direction: column; align-items: flex-start; }
+      .msg-row { max-width: 92%; }
+    }
+  </style>
+</head>
+<body data-theme="crimson">
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen">
+    <div class="login-card">
+      <div class="login-brand">
+        <img class="logo-img" src="https://i.ibb.co.com/ksGGHNZQ/1798209655387.jpg" alt="AIMFLASH-INTI" onerror="this.style.display='none'" />
+        <h1>AIMFLASH-INTI</h1>
+        <p>Server Chat Real-Time • Wajib Key Login</p>
+      </div>
+
+      <div id="savedAccountsBox" class="saved-accounts">
+        <div class="saved-title">Akun Tersimpan (Ganti Akun)</div>
+        <div id="savedAccountsList"></div>
+      </div>
+
+      <div id="loginError" class="login-error"></div>
+
+      <div class="form-group">
+        <label for="loginKeyInput">Key Login Permanen</label>
+        <input id="loginKeyInput" class="text-input" type="password" placeholder="Masukkan Key Login Permanen..." autocomplete="off" />
+      </div>
+
+      <div class="form-group">
+        <label for="nicknameInput">Nickname / Nama Member</label>
+        <input id="nicknameInput" class="text-input" type="text" maxlength="24" placeholder="Contoh: AMF.Fash90Hz" autocomplete="off" />
+      </div>
+
+      <div class="form-group">
+        <label>Upload Foto Profil (bisa dilihat semua orang)</label>
+        <div class="avatar-upload-row">
+          <div id="loginAvatarPreview" class="avatar-preview">AF</div>
+          <div class="avatar-actions">
+            <input id="photoFileInput" type="file" accept="image/*" style="display:none" />
+            <button id="uploadPhotoBtn" type="button" class="btn btn-secondary btn-sm">Upload Foto</button>
+            <button id="removePhotoBtn" type="button" class="btn btn-danger btn-sm" style="display:none">Hapus</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="enterBtn" type="button" class="btn btn-primary">Masuk Server Chat</button>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-row">
+          <img src="https://i.ibb.co.com/ksGGHNZQ/1798209655387.jpg" alt="AIMFLASH-INTI" onerror="this.style.display='none'" />
+          <div class="brand-meta">
+            <div class="brand-title">AIMFLASH-INTI</div>
+            <div class="brand-sub"><span class="dot online"></span> <span id="syncStatus">Firebase Live</span></div>
+          </div>
+        </div>
+        <div class="me-actions">
+          <button id="openAdminBtn" type="button" class="btn btn-admin btn-sm" title="Dashboard Admin">Admin</button>
+          <div id="meAvatar" class="me-avatar" title="Profil Anda">AF</div>
+          <button id="switchAccountBtn" type="button" class="btn btn-secondary btn-sm" title="Ganti Akun">Ganti</button>
+        </div>
+      </div>
+
+      <div class="dashboard-box">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div id="statOnline" class="stat-val online">0</div>
+            <div class="stat-lbl">Online</div>
+          </div>
+          <div class="stat-card">
+            <div id="statOffline" class="stat-val offline">0</div>
+            <div class="stat-lbl">Offline</div>
+          </div>
+          <div class="stat-card">
+            <div id="statChannels" class="stat-val total">7</div>
+            <div class="stat-lbl">Channel</div>
+          </div>
+        </div>
+        <div id="quickPills" class="quick-pills"></div>
+      </div>
+
+      <div class="tabs">
+        <button id="tabChannels" type="button" class="tab-btn active">Channel (7)</button>
+        <button id="tabMembers" type="button" class="tab-btn">Member (0)</button>
+        <button id="tabRules" type="button" class="tab-btn">Peraturan</button>
+      </div>
+
+      <div id="channelList" class="list-scroll"></div>
+      <div id="memberList" class="list-scroll" style="display:none"></div>
+      <div id="rulesPanel" class="list-scroll" style="display:none">
+        <div class="rules-box">
+          <div class="rules-card">
+            <h3>&#128220; Peraturan AIMFLASH-INTI</h3>
+            <div id="rulesDisplayText">Memuat peraturan...</div>
+            <div class="rules-note">Peraturan hanya dapat diubah oleh Admin melalui Dashboard Admin.</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="chat-area">
+      <div class="chat-header">
+        <button id="backBtn" type="button" class="back-btn" aria-label="Kembali">&#8592;</button>
+        <img class="chat-header-logo" src="https://i.ibb.co.com/ksGGHNZQ/1798209655387.jpg" alt="Channel Logo" onerror="this.style.display='none'" />
+        <div class="chat-header-info">
+          <div id="chatTitle" class="chat-header-title">ALL MEMBER AIMFLASH-INTI</div>
+          <div id="chatDesc" class="chat-header-desc">Ruang chat utama semua member AIMFLASH-INTI</div>
+        </div>
+      </div>
+
+      <div id="warningBanner" class="warning-banner">
+        <div>
+          <strong>PERINGATAN PENTING:</strong> Jika sudah selesai bisa keluar dan lanjut di menu chat all mem <strong>AIMFLASH-INTI</strong>.
+        </div>
+        <button id="goAllMemberBtn" type="button" class="btn btn-primary btn-sm" style="width:auto">Ke All Member</button>
+      </div>
+
+      <div id="messagesWrap" class="messages-wrap">
+        <div class="empty-state">Memuat pesan...</div>
+      </div>
+
+      <div id="replyPreview" class="reply-preview">
+        <div class="reply-preview-body">
+          <div id="replyPreviewName" class="reply-preview-title"></div>
+          <div id="replyPreviewText" class="reply-preview-text"></div>
+        </div>
+        <button id="cancelReplyBtn" type="button" class="btn btn-secondary btn-sm">Batal</button>
+      </div>
+
+      <div id="mediaDraft" class="media-draft">
+        <div id="mediaDraftThumbWrap"></div>
+        <div class="media-draft-info">
+          <div id="mediaDraftLabel" style="font-weight:700">Media siap dikirim</div>
+          <div style="color:#a1a1aa;font-size:11px">Tambahkan caption opsional</div>
+        </div>
+        <button id="toggleViewOnceBtn" type="button" class="vo-toggle">① 1x Lihat</button>
+        <button id="cancelMediaBtn" type="button" class="btn btn-danger btn-sm">Batal</button>
+      </div>
+
+      <form id="chatForm" class="composer">
+        <input id="mediaFileInput" type="file" accept="image/*,video/*" style="display:none" />
+        <button id="attachBtn" type="button" class="icon-btn" title="Kirim Foto / Video">&#128206;</button>
+        <input id="messageInput" type="text" placeholder="Ketik pesan..." autocomplete="off" />
+        <div id="recBar" class="rec-bar">
+          <span>&#9679; Merekam... <span id="recTimer">0:00</span></span>
+          <button id="cancelRecBtn" type="button" class="btn btn-danger btn-sm">Batal</button>
+        </div>
+        <button id="micBtn" type="button" class="icon-btn" title="Voice Note">&#127908;</button>
+        <button id="sendBtn" type="submit" class="send-btn" title="Kirim">&#10148;</button>
+      </form>
+    </main>
+  </div>
+
+  <!-- MEDIA VIEWER MODAL -->
+  <div id="mediaModal" class="modal-overlay">
+    <div id="mediaModalTop">
+      <div id="mediaModalTitle" style="font-size:14px;font-weight:700">Media</div>
+      <button id="closeMediaModalBtn" type="button" class="btn btn-danger btn-sm">Tutup</button>
+    </div>
+    <div id="mediaModalBody"></div>
+  </div>
+
+  <!-- ADMIN LOGIN PROMPT MODAL -->
+  <div id="adminKeyModal" class="modal-overlay">
+    <div class="login-card" style="max-width:340px;border-color:#d97706">
+      <h2 style="font-size:16px;color:#fde68a;margin-bottom:8px">Login Dashboard Admin</h2>
+      <p style="font-size:12px;color:#a1a1aa;margin-bottom:12px">Masukkan key admin / developer untuk membuka dashboard.</p>
+      <input id="adminKeyPromptInput" class="text-input" type="password" placeholder="Key Admin / Developer..." style="margin-bottom:10px" />
+      <div style="display:flex;gap:8px">
+        <button id="adminKeySubmitBtn" type="button" class="btn btn-admin" style="flex:1">Masuk</button>
+        <button id="adminKeyCancelBtn" type="button" class="btn btn-secondary">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN DASHBOARD MODAL -->
+  <div id="adminModal" class="modal-overlay">
+    <div class="admin-card">
+      <div class="admin-header">
+        <h2>&#128737; Dashboard Admin AIMFLASH-INTI</h2>
+        <button id="closeAdminBtn" type="button" class="btn btn-danger btn-sm">Tutup</button>
+      </div>
+      <div class="admin-body">
+        <div class="admin-section">
+          <h3>1. Tambah Member &amp; Key Login Permanen</h3>
+          <div class="admin-row" style="margin-bottom:8px">
+            <input id="newMemberName" class="text-input" type="text" placeholder="Nama Member (contoh: AMF.Budi)" style="flex:1;min-width:140px" />
+            <input id="newMemberKey" class="text-input" type="text" placeholder="Key Permanen (kosong = otomatis)" style="flex:1;min-width:140px" />
+          </div>
+          <button id="addMemberKeyBtn" type="button" class="btn btn-primary btn-sm" style="width:auto">+ Tambah Member &amp; Buat Key</button>
+          <div id="adminKeysList" style="margin-top:10px"></div>
+        </div>
+
+        <div class="admin-section">
+          <h3>2. Ubah Tampilan Tema (Semua Member)</h3>
+          <div class="theme-grid">
+            <button type="button" class="theme-btn" data-theme="crimson" style="color:#fb7185">Crimson Blood</button>
+            <button type="button" class="theme-btn" data-theme="emerald" style="color:#34d399">Dark Emerald</button>
+            <button type="button" class="theme-btn" data-theme="blue" style="color:#60a5fa">Midnight Blue</button>
+            <button type="button" class="theme-btn" data-theme="purple" style="color:#c084fc">Amethyst Purple</button>
+          </div>
+        </div>
+
+        <div class="admin-section">
+          <h3>3. Edit Peraturan (Hanya Admin)</h3>
+          <textarea id="adminRulesInput" class="text-input" rows="5" placeholder="Tulis peraturan server..."></textarea>
+          <button id="saveRulesBtn" type="button" class="btn btn-admin btn-sm" style="margin-top:8px">Simpan Peraturan</button>
+        </div>
+
+        <div class="admin-section">
+          <h3>4. Kelola Akun Member (Blok / Hapus)</h3>
+          <div id="adminMembersList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const RTDB_URL = "https://fash90hz-default-rtdb.asia-southeast1.firebasedatabase.app/aimflash_inti";
+      const LOGO_URL = "https://i.ibb.co.com/ksGGHNZQ/1798209655387.jpg";
+      const _AK = atob("YW1mIGdhY29y");
+      const _DK = atob("ZmFzaGRldg==");
+      const ONLINE_TIMEOUT_MS = 25000;
+      const MAX_VIDEO_BYTES = 3.5 * 1024 * 1024;
+
+      const STORAGE_USER_KEY = "aimflash_inti_user";
+      const STORAGE_ACCOUNTS_KEY = "aimflash_inti_accounts";
+      const STORAGE_ACTIVE_KEY = "aimflash_inti_session_active";
+
+      const CHANNELS = [
+        { id: "all-member", name: "ALL MEMBER AIMFLASH-INTI", short: "#all-member", desc: "Ruang chat utama semua member AIMFLASH-INTI", pinned: true, warn: false },
+        { id: "info-war", name: "#info-war", short: "#info-war", desc: "Informasi jadwal & koordinasi war", pinned: false, warn: true },
+        { id: "war-teken", name: "#war-teken", short: "#war-teken", desc: "Koordinasi war teken", pinned: false, warn: true },
+        { id: "war-pepeng", name: "#war-pepeng", short: "#war-pepeng", desc: "Koordinasi war pepeng shoot", pinned: false, warn: true },
+        { id: "info-br", name: "#info-br", short: "#info-br", desc: "Informasi mode Battle Royale", pinned: false, warn: true },
+        { id: "info-csr", name: "#info-csr", short: "#info-csr", desc: "Informasi mode Clash Squad Ranked", pinned: false, warn: true },
+        { id: "adu-cheat", name: "#adu-cheat", short: "#adu-cheat", desc: "Laporan & pengaduan cheat", pinned: false, warn: true }
+      ];
+
+      let currentUser = null;
+      let tempPhotoData = "";
+      let activeChannel = "all-member";
+      let replyTo = null;
+      let draftMedia = null;
+      let membersCache = {};
+      let messagesCache = {};
+      let configCache = { theme: "crimson", rules: "1. Saling menghormati antar member AIMFLASH-INTI.\n2. Dilarang spam atau menyebar cheat.\n3. Jika sudah selesai di channel khusus, lanjut di #all-member." };
+      let loginKeysCache = {};
+      let heartbeatTimer = null;
+      let pollTimer = null;
+
+      let mediaRecorder = null;
+      let audioChunks = [];
+      let recStartTime = 0;
+      let recInterval = null;
+      let recCancelled = false;
+
+      const loginScreen = document.getElementById("loginScreen");
+      const appEl = document.getElementById("app");
+      const savedAccountsBox = document.getElementById("savedAccountsBox");
+      const savedAccountsList = document.getElementById("savedAccountsList");
+      const loginError = document.getElementById("loginError");
+      const loginKeyInput = document.getElementById("loginKeyInput");
+      const nicknameInput = document.getElementById("nicknameInput");
+      const photoFileInput = document.getElementById("photoFileInput");
+      const uploadPhotoBtn = document.getElementById("uploadPhotoBtn");
+      const removePhotoBtn = document.getElementById("removePhotoBtn");
+      const loginAvatarPreview = document.getElementById("loginAvatarPreview");
+      const enterBtn = document.getElementById("enterBtn");
+
+      const meAvatar = document.getElementById("meAvatar");
+      const openAdminBtn = document.getElementById("openAdminBtn");
+      const switchAccountBtn = document.getElementById("switchAccountBtn");
+      const syncStatus = document.getElementById("syncStatus");
+
+      const statOnline = document.getElementById("statOnline");
+      const statOffline = document.getElementById("statOffline");
+      const quickPills = document.getElementById("quickPills");
+
+      const tabChannels = document.getElementById("tabChannels");
+      const tabMembers = document.getElementById("tabMembers");
+      const tabRules = document.getElementById("tabRules");
+      const channelList = document.getElementById("channelList");
+      const memberList = document.getElementById("memberList");
+      const rulesPanel = document.getElementById("rulesPanel");
+      const rulesDisplayText = document.getElementById("rulesDisplayText");
+
+      const backBtn = document.getElementById("backBtn");
+      const chatTitle = document.getElementById("chatTitle");
+      const chatDesc = document.getElementById("chatDesc");
+      const warningBanner = document.getElementById("warningBanner");
+      const goAllMemberBtn = document.getElementById("goAllMemberBtn");
+
+      const messagesWrap = document.getElementById("messagesWrap");
+      const replyPreview = document.getElementById("replyPreview");
+      const replyPreviewName = document.getElementById("replyPreviewName");
+      const replyPreviewText = document.getElementById("replyPreviewText");
+      const cancelReplyBtn = document.getElementById("cancelReplyBtn");
+
+      const mediaDraft = document.getElementById("mediaDraft");
+      const mediaDraftThumbWrap = document.getElementById("mediaDraftThumbWrap");
+      const mediaDraftLabel = document.getElementById("mediaDraftLabel");
+      const toggleViewOnceBtn = document.getElementById("toggleViewOnceBtn");
+      const cancelMediaBtn = document.getElementById("cancelMediaBtn");
+
+      const chatForm = document.getElementById("chatForm");
+      const mediaFileInput = document.getElementById("mediaFileInput");
+      const attachBtn = document.getElementById("attachBtn");
+      const messageInput = document.getElementById("messageInput");
+      const recBar = document.getElementById("recBar");
+      const recTimer = document.getElementById("recTimer");
+      const cancelRecBtn = document.getElementById("cancelRecBtn");
+      const micBtn = document.getElementById("micBtn");
+
+      const mediaModal = document.getElementById("mediaModal");
+      const mediaModalTitle = document.getElementById("mediaModalTitle");
+      const mediaModalBody = document.getElementById("mediaModalBody");
+      const closeMediaModalBtn = document.getElementById("closeMediaModalBtn");
+
+      const adminKeyModal = document.getElementById("adminKeyModal");
+      const adminKeyPromptInput = document.getElementById("adminKeyPromptInput");
+      const adminKeySubmitBtn = document.getElementById("adminKeySubmitBtn");
+      const adminKeyCancelBtn = document.getElementById("adminKeyCancelBtn");
+
+      const adminModal = document.getElementById("adminModal");
+      const closeAdminBtn = document.getElementById("closeAdminBtn");
+      const newMemberName = document.getElementById("newMemberName");
+      const newMemberKey = document.getElementById("newMemberKey");
+      const addMemberKeyBtn = document.getElementById("addMemberKeyBtn");
+      const adminKeysList = document.getElementById("adminKeysList");
+      const adminRulesInput = document.getElementById("adminRulesInput");
+      const saveRulesBtn = document.getElementById("saveRulesBtn");
+      const adminMembersList = document.getElementById("adminMembersList");
+
+      function getInitials(name) { return (name || "AF").trim().slice(0, 2).toUpperCase(); }
+      function escapeHtml(str) {
+        return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+      function formatTime(ts) { return new Date(ts || Date.now()).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }); }
+      function sanitizeId(str) { return String(str).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 48); }
+      function showLoginError(msg) {
+        loginError.textContent = msg;
+        loginError.classList.toggle("show", !!msg);
+      }
+
+      function generateKey() {
+        return "AMF-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+      }
+
+      function applyTheme(theme) {
+        document.body.setAttribute("data-theme", theme || "crimson");
+        document.querySelectorAll(".theme-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.theme === (theme || "crimson"));
+        });
+      }
+
+      async function fbRequest(path, method, body) {
+        const opts = { method: method || "GET" };
+        if (body !== undefined) {
+          opts.headers = { "Content-Type": "application/json" };
+          opts.body = JSON.stringify(body);
+        }
+        const res = await fetch(`${RTDB_URL}/${path}.json`, opts);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      }
+
+      async function fetchConfigAndKeys() {
+        try {
+          const cfg = await fbRequest("config", "GET");
+          if (cfg && typeof cfg === "object") {
+            if (cfg.theme) configCache.theme = cfg.theme;
+            if (typeof cfg.rules === "string") configCache.rules = cfg.rules;
+          }
+          applyTheme(configCache.theme);
+          rulesDisplayText.textContent = configCache.rules;
+
+          const keys = await fbRequest("login_keys", "GET");
+          loginKeysCache = keys && typeof keys === "object" ? keys : {};
+          if (adminModal.classList.contains("show")) renderAdminLists();
+        } catch (err) {}
+      }
+
+      async function setPresence(isOnline) {
+        if (!currentUser) return;
+        try {
+          await fbRequest(`members/${currentUser.id}`, "PATCH", {
+            id: currentUser.id,
+            name: currentUser.name,
+            photo: currentUser.photo || "",
+            loginKey: currentUser.loginKey || "",
+            online: isOnline,
+            lastSeen: Date.now()
+          });
+          syncStatus.textContent = "Firebase Live";
+        } catch (err) {
+          syncStatus.textContent = "Cek Rules RTDB";
+        }
+      }
+
+      async function fetchMembers() {
+        try {
+          const data = await fbRequest("members", "GET");
+          membersCache = data && typeof data === "object" ? data : {};
+          if (currentUser && membersCache[currentUser.id] && membersCache[currentUser.id].blocked) {
+            alert("Akun Anda telah diblokir oleh Admin.");
+            forceLogout();
+            return;
+          }
+          renderMembers();
+          if (adminModal.classList.contains("show")) renderAdminLists();
+          syncStatus.textContent = "Firebase Live";
+        } catch (err) {
+          syncStatus.textContent = "Cek Rules RTDB";
+        }
+      }
+
+      async function fetchMessages(channelId) {
+        try {
+          const data = await fbRequest(`messages/${channelId}`, "GET");
+          messagesCache[channelId] = data && typeof data === "object" ? data : {};
+          if (channelId === activeChannel) renderMessages();
+        } catch (err) {}
+      }
+
+      function getSavedAccounts() {
+        try { const r = JSON.parse(localStorage.getItem(STORAGE_ACCOUNTS_KEY) || "[]"); return Array.isArray(r) ? r : []; }
+        catch (err) { return []; }
+      }
+      function saveAccountToList(user) {
+        const list = getSavedAccounts().filter((a) => a.id !== user.id);
+        list.unshift(user);
+        localStorage.setItem(STORAGE_ACCOUNTS_KEY, JSON.stringify(list.slice(0, 8)));
+      }
+      function removeAccountFromList(userId) {
+        localStorage.setItem(STORAGE_ACCOUNTS_KEY, JSON.stringify(getSavedAccounts().filter((a) => a.id !== userId)));
+      }
+
+      function renderSavedAccounts() {
+        const accounts = getSavedAccounts();
+        if (!accounts.length) { savedAccountsBox.classList.remove("show"); savedAccountsList.innerHTML = ""; return; }
+        savedAccountsBox.classList.add("show");
+        savedAccountsList.innerHTML = "";
+        accounts.forEach((acc) => {
+          const row = document.createElement("div");
+          row.className = "saved-item";
+          const avHtml = acc.photo ? `<img src="${escapeHtml(acc.photo)}" alt="" />` : escapeHtml(getInitials(acc.name));
+          row.innerHTML = `
+            <div class="saved-avatar">${avHtml}</div>
+            <div class="saved-name">${escapeHtml(acc.name)}</div>
+            <button type="button" class="btn btn-primary btn-sm use-acc-btn" style="width:auto">Masuk</button>
+            <button type="button" class="btn btn-danger btn-sm del-acc-btn">Hapus</button>
+          `;
+          row.querySelector(".use-acc-btn").addEventListener("click", () => validateAndEnter(acc.loginKey, acc.name, acc.photo, acc.id));
+          row.querySelector(".del-acc-btn").addEventListener("click", () => {
+            removeAccountFromList(acc.id);
+            renderSavedAccounts();
+          });
+          savedAccountsList.appendChild(row);
+        });
+      }
+
+      function compressImage(file, maxDim, quality, callback) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const img = new Image();
+          img.onload = function () {
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w; canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            callback(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function renderLoginAvatar() {
+        if (tempPhotoData) {
+          loginAvatarPreview.innerHTML = `<img src="${tempPhotoData}" alt="Preview" />`;
+          removePhotoBtn.style.display = "inline-flex";
+        } else {
+          loginAvatarPreview.textContent = getInitials(nicknameInput.value);
+          removePhotoBtn.style.display = "none";
+        }
+      }
+
+      function isMemberOnline(m) {
+        if (!m || m.online === false) return false;
+        return Date.now() - (m.lastSeen || 0) < ONLINE_TIMEOUT_MS;
+      }
+
+      function renderChannels() {
+        quickPills.innerHTML = "";
+        channelList.innerHTML = "";
+        CHANNELS.forEach((ch) => {
+          const pill = document.createElement("button");
+          pill.type = "button";
+          pill.className = "pill" + (ch.id === activeChannel ? " active" : "");
+          pill.innerHTML = `<img src="${LOGO_URL}" alt="" /><span>${escapeHtml(ch.short)}</span>`;
+          pill.addEventListener("click", () => selectChannel(ch.id, true));
+          quickPills.appendChild(pill);
+
+          const item = document.createElement("div");
+          item.className = "list-item" + (ch.id === activeChannel ? " active" : "");
+          item.innerHTML = `
+            <div class="item-avatar"><img src="${LOGO_URL}" alt="${escapeHtml(ch.name)}" /></div>
+            <div class="item-body">
+              <div class="item-top">
+                <div class="item-title">${escapeHtml(ch.name)}</div>
+                ${ch.pinned ? '<span class="pin-tag">UTAMA</span>' : ""}
+              </div>
+              <div class="item-sub">${escapeHtml(ch.desc)}</div>
+            </div>
+          `;
+          item.addEventListener("click", () => selectChannel(ch.id, true));
+          channelList.appendChild(item);
+        });
+      }
+
+      function renderMembers() {
+        const list = Object.values(membersCache).sort((a, b) => {
+          const ao = isMemberOnline(a) ? 1 : 0, bo = isMemberOnline(b) ? 1 : 0;
+          if (ao !== bo) return bo - ao;
+          return (b.lastSeen || 0) - (a.lastSeen || 0);
+        });
+        let onlineCount = 0, offlineCount = 0;
+        memberList.innerHTML = "";
+        list.forEach((m) => {
+          const online = isMemberOnline(m);
+          if (online) onlineCount++; else offlineCount++;
+          const item = document.createElement("div");
+          item.className = "list-item";
+          const avHtml = m.photo ? `<img src="${escapeHtml(m.photo)}" alt="" />` : escapeHtml(getInitials(m.name));
+          item.innerHTML = `
+            <div class="item-avatar">${avHtml}<span class="status-badge ${online ? "online" : "offline"}"></span></div>
+            <div class="item-body">
+              <div class="item-top">
+                <div class="item-title">${escapeHtml(m.name)} ${currentUser && m.id === currentUser.id ? "(Anda)" : ""} ${m.blocked ? '<span class="blocked-tag">BLOKIR</span>' : ""}</div>
+                <span class="status-text ${online ? "online" : "offline"}">${online ? "ONLINE" : "OFFLINE"}</span>
+              </div>
+              <div class="item-sub">${online ? "Aktif sekarang" : "Terakhir dilihat " + formatTime(m.lastSeen)}</div>
+            </div>
+          `;
+          memberList.appendChild(item);
+        });
+        statOnline.textContent = onlineCount;
+        statOffline.textContent = offlineCount;
+        tabMembers.textContent = `Member (${list.length})`;
+      }
+
+      function openMediaModal(title, type, data) {
+        mediaModalTitle.textContent = title;
+        mediaModalBody.innerHTML = type === "image"
+          ? `<img src="${data}" alt="Foto" />`
+          : `<video src="${data}" controls autoplay playsinline></video>`;
+        mediaModal.classList.add("show");
+      }
+      function closeMediaModal() { mediaModal.classList.remove("show"); mediaModalBody.innerHTML = ""; }
+
+      function renderMessages() {
+        const raw = messagesCache[activeChannel] || {};
+        const list = Object.entries(raw).map(([k, v]) => Object.assign({ _key: k }, v)).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+        if (!list.length) {
+          messagesWrap.innerHTML = `<div class="empty-state">Belum ada pesan di channel ini. Mulai chat sekarang!</div>`;
+          return;
+        }
+        const wasNearBottom = messagesWrap.scrollHeight - messagesWrap.scrollTop - messagesWrap.clientHeight < 120;
+        messagesWrap.innerHTML = "";
+        list.forEach((msg) => {
+          const isOut = currentUser && msg.senderId === currentUser.id;
+          const row = document.createElement("div");
+          row.className = "msg-row " + (isOut ? "out" : "in");
+          const avHtml = msg.senderPhoto ? `<img src="${escapeHtml(msg.senderPhoto)}" alt="" />` : escapeHtml(getInitials(msg.senderName));
+          const replyHtml = msg.replyTo
+            ? `<div class="reply-quote"><div class="reply-quote-name">${escapeHtml(msg.replyTo.senderName)}</div><div>${escapeHtml(msg.replyTo.text)}</div></div>`
+            : "";
+
+          let mediaHtml = "";
+          if (msg.mediaType === "image" || msg.mediaType === "video") {
+            if (msg.viewOnce) {
+              const opened = msg.openedBy && currentUser && msg.openedBy[currentUser.id];
+              mediaHtml = opened || !msg.mediaData
+                ? `<button type="button" class="view-once-btn opened" disabled><span class="vo-circle">1</span><span>Dibuka (${msg.mediaType === "image" ? "Foto" : "Video"})</span></button>`
+                : `<button type="button" class="view-once-btn vo-open-btn"><span class="vo-circle">1</span><span>${msg.mediaType === "image" ? "Foto" : "Video"} 1x Lihat</span></button>`;
+            } else if (msg.mediaType === "image") {
+              mediaHtml = `<img class="msg-media normal-media-btn" src="${msg.mediaData}" alt="Foto" />`;
+            } else {
+              mediaHtml = `<video class="msg-media" src="${msg.mediaData}" controls playsinline></video>`;
+            }
+          } else if (msg.mediaType === "audio" && msg.mediaData) {
+            mediaHtml = `<audio class="msg-audio" src="${msg.mediaData}" controls></audio>`;
+          }
+
+          const replyLabel = msg.text || (msg.mediaType === "image" ? "📷 Foto" : msg.mediaType === "video" ? "🎥 Video" : msg.mediaType === "audio" ? "🎤 Voice Note" : "");
+          row.innerHTML = `
+            <div class="msg-avatar">${avHtml}</div>
+            <div class="msg-bubble">
+              ${!isOut ? `<div class="msg-sender">${escapeHtml(msg.senderName)}</div>` : ""}
+              ${replyHtml}
+              ${mediaHtml}
+              ${msg.text ? `<div class="msg-text">${escapeHtml(msg.text)}</div>` : ""}
+              <div class="msg-footer">
+                <span class="msg-actions">
+                  <button type="button" class="msg-action-btn reply-btn">Balas</button>
+                  ${isOut ? '<button type="button" class="msg-action-btn del-btn">Hapus</button>' : ""}
+                </span>
+                <span>${formatTime(msg.ts)} ${isOut ? "✓✓" : ""}</span>
+              </div>
+            </div>
+          `;
+          const voBtn = row.querySelector(".vo-open-btn");
+          if (voBtn) {
+            voBtn.addEventListener("click", async () => {
+              openMediaModal(`${msg.mediaType === "image" ? "Foto" : "Video"} 1x Lihat • ${msg.senderName}`, msg.mediaType, msg.mediaData);
+              if (currentUser) {
+                if (!msg.openedBy) msg.openedBy = {};
+                msg.openedBy[currentUser.id] = true;
+                try { await fbRequest(`messages/${activeChannel}/${msg._key}/openedBy/${currentUser.id}`, "PUT", true); } catch (err) {}
+                renderMessages();
+              }
+            });
+          }
+          const normalMedia = row.querySelector(".normal-media-btn");
+          if (normalMedia) normalMedia.addEventListener("click", () => openMediaModal(`Foto • ${msg.senderName}`, "image", msg.mediaData));
+
+          row.querySelector(".reply-btn").addEventListener("click", () => {
+            replyTo = { id: msg._key, senderName: msg.senderName, text: replyLabel };
+            replyPreviewName.textContent = msg.senderName;
+            replyPreviewText.textContent = replyLabel;
+            replyPreview.classList.add("show");
+            messageInput.focus();
+          });
+          const delBtn = row.querySelector(".del-btn");
+          if (delBtn) {
+            delBtn.addEventListener("click", async () => {
+              try {
+                await fbRequest(`messages/${activeChannel}/${msg._key}`, "DELETE");
+                delete messagesCache[activeChannel][msg._key];
+                renderMessages();
+              } catch (err) {}
+            });
+          }
+          messagesWrap.appendChild(row);
+        });
+        if (wasNearBottom || list.length <= 15) messagesWrap.scrollTop = messagesWrap.scrollHeight;
+      }
+
+      function selectChannel(channelId, openMobile) {
+        const ch = CHANNELS.find((c) => c.id === channelId) || CHANNELS[0];
+        activeChannel = ch.id;
+        chatTitle.textContent = ch.name;
+        chatDesc.textContent = ch.desc;
+        warningBanner.classList.toggle("show", ch.warn);
+        clearReply(); clearMediaDraft(); renderChannels(); fetchMessages(activeChannel);
+        if (openMobile) appEl.classList.add("mobile-chat");
+      }
+      function clearReply() { replyTo = null; replyPreview.classList.remove("show"); }
+      function clearMediaDraft() {
+        draftMedia = null; mediaFileInput.value = ""; mediaDraft.classList.remove("show");
+        mediaDraftThumbWrap.innerHTML = ""; toggleViewOnceBtn.classList.remove("active");
+      }
+
+      function startSync() {
+        stopSync();
+        setPresence(true); fetchMembers(); fetchConfigAndKeys(); fetchMessages(activeChannel);
+        heartbeatTimer = setInterval(() => { if (document.visibilityState === "visible") setPresence(true); }, 8000);
+        pollTimer = setInterval(() => { fetchMembers(); fetchConfigAndKeys(); fetchMessages(activeChannel); }, 3000);
+      }
+      function stopSync() {
+        if (heartbeatTimer) clearInterval(heartbeatTimer);
+        if (pollTimer) clearInterval(pollTimer);
+        heartbeatTimer = null; pollTimer = null;
+      }
+
+      async function forceLogout() {
+        await setPresence(false);
+        stopSync();
+        localStorage.removeItem(STORAGE_ACTIVE_KEY);
+        currentUser = null;
+        appEl.classList.remove("active", "mobile-chat");
+        adminModal.classList.remove("show");
+        renderSavedAccounts();
+        loginScreen.style.display = "flex";
+      }
+
+      async function validateAndEnter(keyInput, nameInput, photoInput, existingId) {
+        showLoginError("");
+        const key = String(keyInput || "").trim();
+        const name = String(nameInput || "").trim();
+        if (!key) { showLoginError("Key Login Permanen wajib diisi!"); return; }
+        if (!name) { showLoginError("Nickname wajib diisi!"); return; }
+
+        const isMaster = key === _AK || key === _DK;
+
+        if (!isMaster) {
+          enterBtn.disabled = true;
+          enterBtn.textContent = "Memeriksa Key...";
+          try {
+            await fetchConfigAndKeys();
+            await fetchMembers();
+          } catch (err) {}
+          enterBtn.disabled = false;
+          enterBtn.textContent = "Masuk Server Chat";
+
+          const matchedKeyEntry = Object.entries(loginKeysCache).find(([, v]) => v && v.key === key);
+          if (!matchedKeyEntry) {
+            showLoginError("Key Login tidak valid atau belum didaftarkan Admin!");
+            return;
+          }
+        }
+
+        const id = existingId || (sanitizeId(name) + "_" + Math.random().toString(36).slice(2, 8));
+        if (!isMaster && membersCache[id] && membersCache[id].blocked) {
+          showLoginError("Akun ini sedang diblokir oleh Admin.");
+          return;
+        }
+
+        currentUser = { id, name, photo: photoInput || "", loginKey: key };
+        localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(currentUser));
+        localStorage.setItem(STORAGE_ACTIVE_KEY, "true");
+        saveAccountToList(currentUser);
+
+        meAvatar.innerHTML = currentUser.photo ? `<img src="${currentUser.photo}" alt="" />` : getInitials(currentUser.name);
+        loginScreen.style.display = "none";
+        appEl.classList.add("active");
+        selectChannel("all-member", false);
+        startSync();
+      }
+
+      function renderAdminLists() {
+        adminRulesInput.value = configCache.rules || "";
+
+        const keys = Object.entries(loginKeysCache);
+        adminKeysList.innerHTML = keys.length ? "" : '<div style="font-size:12px;color:#a1a1aa">Belum ada key member tambahan.</div>';
+        keys.forEach(([kId, val]) => {
+          const item = document.createElement("div");
+          item.className = "admin-list-item";
+          item.innerHTML = `
+            <div><strong>${escapeHtml(val.name)}</strong> • <code style="color:#fde68a">${escapeHtml(val.key)}</code></div>
+            <button type="button" class="btn btn-danger btn-sm del-key-btn">Hapus Key</button>
+          `;
+          item.querySelector(".del-key-btn").addEventListener("click", async () => {
+            if (!confirm(`Hapus key untuk ${val.name}?`)) return;
+            await fbRequest(`login_keys/${kId}`, "DELETE");
+            delete loginKeysCache[kId];
+            renderAdminLists();
+          });
+          adminKeysList.appendChild(item);
+        });
+
+        const members = Object.values(membersCache);
+        adminMembersList.innerHTML = members.length ? "" : '<div style="font-size:12px;color:#a1a1aa">Belum ada member terdaftar.</div>';
+        members.forEach((m) => {
+          const item = document.createElement("div");
+          item.className = "admin-list-item";
+          item.innerHTML = `
+            <div><strong>${escapeHtml(m.name)}</strong> ${m.blocked ? '<span class="blocked-tag">DIBLOKIR</span>' : ""}</div>
+            <div style="display:flex;gap:6px">
+              <button type="button" class="btn btn-secondary btn-sm blk-btn">${m.blocked ? "Buka Blokir" : "Blokir"}</button>
+              <button type="button" class="btn btn-danger btn-sm del-mem-btn">Hapus</button>
+            </div>
+          `;
+          item.querySelector(".blk-btn").addEventListener("click", async () => {
+            const nextState = !m.blocked;
+            await fbRequest(`members/${m.id}/blocked`, "PUT", nextState);
+            m.blocked = nextState;
+            renderMembers();
+            renderAdminLists();
+          });
+          item.querySelector(".del-mem-btn").addEventListener("click", async () => {
+            if (!confirm(`Hapus akun "${m.name}" secara permanen?`)) return;
+            await fbRequest(`members/${m.id}`, "DELETE");
+            delete membersCache[m.id];
+            renderMembers();
+            renderAdminLists();
+          });
+          adminMembersList.appendChild(item);
+        });
+      }
+
+      nicknameInput.addEventListener("input", renderLoginAvatar);
+      uploadPhotoBtn.addEventListener("click", () => photoFileInput.click());
+      photoFileInput.addEventListener("change", (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        compressImage(f, 128, 0.72, (d) => { tempPhotoData = d; renderLoginAvatar(); });
+      });
+      removePhotoBtn.addEventListener("click", () => { tempPhotoData = ""; photoFileInput.value = ""; renderLoginAvatar(); });
+
+      enterBtn.addEventListener("click", () => {
+        validateAndEnter(loginKeyInput.value, nicknameInput.value, tempPhotoData, null);
+      });
+
+      switchAccountBtn.addEventListener("click", forceLogout);
+
+      openAdminBtn.addEventListener("click", () => {
+        adminKeyPromptInput.value = "";
+        adminKeyModal.classList.add("show");
+      });
+      adminKeyCancelBtn.addEventListener("click", () => adminKeyModal.classList.remove("show"));
+      adminKeySubmitBtn.addEventListener("click", () => {
+        const inputVal = adminKeyPromptInput.value.trim();
+        if (inputVal === _AK || inputVal === _DK) {
+          adminKeyModal.classList.remove("show");
+          renderAdminLists();
+          adminModal.classList.add("show");
+        } else {
+          alert("Key salah!");
+        }
+      });
+      closeAdminBtn.addEventListener("click", () => adminModal.classList.remove("show"));
+
+      addMemberKeyBtn.addEventListener("click", async () => {
+        const name = newMemberName.value.trim();
+        if (!name) { alert("Isi nama member dulu!"); return; }
+        const key = newMemberKey.value.trim() || generateKey();
+        const kId = sanitizeId(name) + "_" + Date.now().toString(36);
+        await fbRequest(`login_keys/${kId}`, "PUT", { name, key, createdAt: Date.now() });
+        loginKeysCache[kId] = { name, key, createdAt: Date.now() };
+        newMemberName.value = "";
+        newMemberKey.value = "";
+        renderAdminLists();
+      });
+
+      document.querySelectorAll(".theme-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const t = btn.dataset.theme;
+          configCache.theme = t;
+          applyTheme(t);
+          await fbRequest("config/theme", "PUT", t);
+        });
+      });
+
+      saveRulesBtn.addEventListener("click", async () => {
+        const txt = adminRulesInput.value;
+        configCache.rules = txt;
+        rulesDisplayText.textContent = txt;
+        await fbRequest("config/rules", "PUT", txt);
+        alert("Peraturan berhasil disimpan!");
+      });
+
+      function switchTab(active) {
+        tabChannels.classList.toggle("active", active === "channels");
+        tabMembers.classList.toggle("active", active === "members");
+        tabRules.classList.toggle("active", active === "rules");
+        channelList.style.display = active === "channels" ? "block" : "none";
+        memberList.style.display = active === "members" ? "block" : "none";
+        rulesPanel.style.display = active === "rules" ? "block" : "none";
+      }
+      tabChannels.addEventListener("click", () => switchTab("channels"));
+      tabMembers.addEventListener("click", () => { switchTab("members"); fetchMembers(); });
+      tabRules.addEventListener("click", () => { switchTab("rules"); fetchConfigAndKeys(); });
+
+      backBtn.addEventListener("click", () => appEl.classList.remove("mobile-chat"));
+      goAllMemberBtn.addEventListener("click", () => selectChannel("all-member", true));
+      cancelReplyBtn.addEventListener("click", clearReply);
+
+      attachBtn.addEventListener("click", () => mediaFileInput.click());
+      mediaFileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (file.type.startsWith("image/")) {
+          compressImage(file, 720, 0.72, (dataUrl) => {
+            draftMedia = { type: "image", data: dataUrl, viewOnce: false };
+            mediaDraftThumbWrap.innerHTML = `<img class="media-draft-thumb" src="${dataUrl}" alt="" />`;
+            mediaDraftLabel.textContent = "Foto siap dikirim";
+            toggleViewOnceBtn.classList.remove("active");
+            mediaDraft.classList.add("show");
+          });
+        } else if (file.type.startsWith("video/")) {
+          if (file.size > MAX_VIDEO_BYTES) { alert("Ukuran video maksimal 3.5 MB."); mediaFileInput.value = ""; return; }
+          const r = new FileReader();
+          r.onload = () => {
+            draftMedia = { type: "video", data: r.result, viewOnce: false };
+            mediaDraftThumbWrap.innerHTML = `<video class="media-draft-thumb" src="${r.result}" muted></video>`;
+            mediaDraftLabel.textContent = "Video siap dikirim";
+            toggleViewOnceBtn.classList.remove("active");
+            mediaDraft.classList.add("show");
+          };
+          r.readAsDataURL(file);
+        }
+      });
+      toggleViewOnceBtn.addEventListener("click", () => {
+        if (!draftMedia) return;
+        draftMedia.viewOnce = !draftMedia.viewOnce;
+        toggleViewOnceBtn.classList.toggle("active", draftMedia.viewOnce);
+      });
+      cancelMediaBtn.addEventListener("click", clearMediaDraft);
+
+      function updateRecTimer() {
+        const sec = Math.floor((Date.now() - recStartTime) / 1000);
+        recTimer.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+      }
+      async function startRecording() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { alert("Browser tidak mendukung perekaman suara."); return; }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          audioChunks = []; recCancelled = false;
+          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            stream.getTracks().forEach((t) => t.stop());
+            clearInterval(recInterval); recBar.classList.remove("show"); messageInput.style.display = ""; micBtn.classList.remove("recording");
+            if (recCancelled || !audioChunks.length) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              fbRequest(`messages/${activeChannel}`, "POST", {
+                senderId: currentUser.id, senderName: currentUser.name, senderPhoto: currentUser.photo || "",
+                text: "", mediaType: "audio", mediaData: reader.result, ts: Date.now(),
+                replyTo: replyTo ? { id: replyTo.id, senderName: replyTo.senderName, text: replyTo.text } : null
+              }).then(() => fetchMessages(activeChannel));
+              clearReply();
+            };
+            reader.readAsDataURL(new Blob(audioChunks, { type: "audio/webm" }));
+          };
+          mediaRecorder.start(); recStartTime = Date.now(); recTimer.textContent = "0:00";
+          recInterval = setInterval(updateRecTimer, 500);
+          messageInput.style.display = "none"; recBar.classList.add("show"); micBtn.classList.add("recording");
+        } catch (err) { alert("Izin mikrofon ditolak."); }
+      }
+      function stopRecording(cancel) { recCancelled = !!cancel; if (mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop(); }
+
+      micBtn.addEventListener("click", () => {
+        if (mediaRecorder && mediaRecorder.state === "recording") stopRecording(false);
+        else startRecording();
+      });
+      cancelRecBtn.addEventListener("click", () => stopRecording(true));
+      closeMediaModalBtn.addEventListener("click", closeMediaModal);
+      mediaModal.addEventListener("click", (e) => { if (e.target === mediaModal) closeMediaModal(); });
+
+      chatForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!currentUser) return;
+        if (mediaRecorder && mediaRecorder.state === "recording") { stopRecording(false); return; }
+        const text = messageInput.value.trim();
+        if (!text && !draftMedia) return;
+        const payload = {
+          senderId: currentUser.id, senderName: currentUser.name, senderPhoto: currentUser.photo || "",
+          text, ts: Date.now(),
+          replyTo: replyTo ? { id: replyTo.id, senderName: replyTo.senderName, text: replyTo.text } : null
+        };
+        if (draftMedia) { payload.mediaType = draftMedia.type; payload.mediaData = draftMedia.data; payload.viewOnce = draftMedia.viewOnce; }
+        messageInput.value = ""; clearReply(); clearMediaDraft();
+        try {
+          await fbRequest(`messages/${activeChannel}`, "POST", payload);
+          await fetchMessages(activeChannel);
+          messagesWrap.scrollTop = messagesWrap.scrollHeight;
+        } catch (err) { syncStatus.textContent = "Gagal kirim (Cek Rules)"; }
+      });
+
+      document.addEventListener("visibilitychange", () => { if (currentUser) setPresence(document.visibilityState === "visible"); });
+      window.addEventListener("beforeunload", () => {
+        if (!currentUser) return;
+        const data = JSON.stringify({ id: currentUser.id, name: currentUser.name, photo: currentUser.photo || "", online: false, lastSeen: Date.now() });
+        navigator.sendBeacon(`${RTDB_URL}/members/${currentUser.id}.json?x-http-method-override=PATCH`, data);
+      });
+
+      renderChannels();
+      renderSavedAccounts();
+      fetchConfigAndKeys();
+      try {
+        const savedUser = JSON.parse(localStorage.getItem(STORAGE_USER_KEY) || "null");
+        const isActive = localStorage.getItem(STORAGE_ACTIVE_KEY) === "true";
+        if (savedUser && savedUser.id && savedUser.name && savedUser.loginKey && isActive) {
+          validateAndEnter(savedUser.loginKey, savedUser.name, savedUser.photo, savedUser.id);
+        }
+      } catch (err) {}
+    })();
+  </script>
+</body>
+</html>
